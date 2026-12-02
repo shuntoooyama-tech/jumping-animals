@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#10172b" />
+  <title>SKYBOUND — みんなで空へ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Noto+Sans+JP:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main id="game-shell">
+    <div id="game"></div>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="SKYBOUND ホーム"><span class="brand-mark">S</span><span>SKY<span class="brand-accent">BOUND</span><small>CO-OP PARKOUR</small></span></a>
+      <div class="session"><span class="live-dot"></span><span id="connection">接続中…</span><span class="divider"></span><span id="player-count">1 人</span></div>
+      <button id="help-button" class="icon-button" aria-label="遊び方">?</button>
+    </header>
+
+    <section class="mission-card">
+      <div class="eyebrow"><span class="spark">✦</span> TEAM MISSION <span class="mission-number">01 / 50</span></div>
+      <h1>50の空をこえて</h1>
+      <p>7つの協力ギミックを使って、仲間とゴールへ。</p>
+      <div class="mission-progress"><span id="mission-state">スイッチを目指そう</span><span id="mission-status">0 / 1</span></div>
+      <div class="progress-track"><span id="progress-fill"></span></div>
+    </section>
+
+    <div class="objective-chip" id="objective-chip"><span class="objective-icon">◎</span><span>スイッチまで <b>仲間の足場</b> をつなごう</span></div>
+    <div class="toast" id="toast" aria-live="polite"></div>
+
+    <div class="bottom-hud">
+      <div class="controls-card">
+        <div class="control-group"><span class="key-cluster"><kbd>W</kbd><span><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></span><span class="control-label">移動</span></div>
+        <div class="control-group"><kbd class="wide-key">SPACE</kbd><span class="control-label">ジャンプ</span></div>
+        <div class="control-group"><kbd class="freeze-key">F</kbd><span class="control-label">空中で停止<br><b>足場になる</b></span></div>
+        <div class="control-group"><kbd class="freeze-key">E</kbd><span class="control-label">レバー</span></div>
+        <div class="control-group"><kbd class="freeze-key">G</kbd><span class="control-label">仲間を救助</span></div>
+        <div class="control-group"><kbd class="freeze-key">Q</kbd><span class="control-label">視点切替</span></div>
+        <div class="control-group"><kbd class="wide-key">R</kbd><span class="control-label">最初から</span></div>
+      </div>
+      <div class="player-card"><span class="player-avatar" id="player-avatar">●</span><span><b id="player-name">プレイヤー</b><small id="player-state">冒険中</small></span><span class="status-pip"></span></div>
+    </div>
+
+    <div class="crosshair"><span></span></div>
+    <div class="camera-chip"><span>VIEW</span><b id="camera-label">三人称</b><kbd>Q</kbd><small>クリックで視点操作 / Escで解除</small></div>
+    <div class="help-overlay" id="help-overlay" hidden>
+      <div class="help-panel"><button class="close-help" id="close-help" aria-label="閉じる">×</button><div class="eyebrow">HOW TO PLAY</div><h2>力を合わせて進もう</h2>
+        <ol><li><b>WASD</b>で移動、<b>Space</b>でジャンプ。ジャンプ中の<b>F</b>で空中足場になります。</li><li><b>Q</b>で一人称・正面視点・三人称を順に切り替えます。画面をクリックするとマウス視点操作、<b>Esc</b>で解除します。</li><li>スタートの体重スイッチは<b>2人以上</b>で踏むと、時間限定の足場を出します。</li><li>風の谷は仲間を風よけに。高台の<b>E</b>で動く足場を操作できます。</li><li>谷で<b>2人が同時に空中停止</b>すると光の橋が出現します。</li><li>落ちた仲間には<b>G</b>で救助ロープ。向こう岸のスイッチを押して、全員でゴールへ。</li><li>ゴールに全員が集まると次のステージへ。目標は<b>全50ステージ</b>！</li></ol>
+        <p class="tip">同じURLを友だちと共有すると一緒に遊べます。1人で仕掛けを試すときは同じURLを2つのブラウザタブで開いてください。</p>
+        <button class="primary-button" id="start-button">冒険をはじめる <span>→</span></button>
+      </div>
+    </div>
+    <div class="start-overlay" id="start-overlay"><div class="start-content"><div class="start-icon">↟</div><div class="eyebrow">A CO-OP PARKOUR ADVENTURE</div><h2>ひとりじゃ届かない場所へ。</h2><p>仲間が足場になる。みんなで空を渡ろう。</p><button class="primary-button" id="play-button">ゲームスタート <span>→</span></button><div class="start-note">友だちと遊ぶときは、このページのURLを共有してね</div></div></div>
+  </main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/game.js"></script>
+</body>
+</html>
