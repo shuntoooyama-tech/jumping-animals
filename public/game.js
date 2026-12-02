@@ -109,7 +109,7 @@ function makePlayer(data,local=false){
   const p={id:data.id,name:data.name||'プレイヤー',color:data.color||'#55d6be',mesh:body,target:new THREE.Vector3(data.x??0,data.y??.9,data.z??5),yaw:data.yaw||0,frozen:Boolean(data.frozen),grounded:data.grounded!==false,local};
   body.position.copy(p.target);scene.add(body);players.set(p.id,p);return p;
 }
-const state={pos:new THREE.Vector3(0,.9,5),vel:new THREE.Vector3(),yaw:Math.PI,onGround:true,frozen:false,fallen:false,started:false};
+const state={pos:new THREE.Vector3(0,.9,5),vel:new THREE.Vector3(),yaw:Math.PI,onGround:true,onMovingPlatform:false,frozen:false,fallen:false,started:false};
 const keys=new Set(); let eDown=false,gDown=false;
 window.addEventListener('keydown',e=>{
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
@@ -128,7 +128,7 @@ function freezePlayer(){
   if(state.onGround){showToast('ジャンプ中にFで足場になれるよ');return}
   state.frozen=true;state.vel.set(0,0,0);showToast('空中で停止！ 仲間の足場になったよ');
 }
-function respawn(){state.pos.set(0,.9,5);state.vel.set(0,0,0);state.yaw=Math.PI;state.onGround=true;state.frozen=false;state.fallen=false;showToast('スタート地点に戻ったよ')}
+function respawn(){state.pos.set(0,.9,5);state.vel.set(0,0,0);state.yaw=Math.PI;state.onGround=true;state.frozen=false;state.onMovingPlatform=false;state.fallen=false;showToast('スタート地点に戻ったよ')}
 function pullLever(){
   if(Math.hypot(state.pos.x-9.2,state.pos.z+2.8)>2.5||state.pos.y>4.3){showToast('レバーの近くでEを押してね');return}
   socket.emit('lever-pulled');
@@ -159,13 +159,13 @@ document.addEventListener('mousemove',e=>{
 const clock=new THREE.Clock();let sendTimer=0;let weightSent=false;let finalTouch=false;let platformProgress=0;
 function inside(x,z,cx,cz,rx,rz){return Math.abs(x-cx)<rx&&Math.abs(z-cz)<rz}
 function collideGround(previousY){
-  state.onGround=false;
+  state.onGround=false;state.onMovingPlatform=false;
   for(const p of platforms){
     if(p.userData.timed&&Date.now()>timedPadsUntil)continue;
     const top=p.userData.top,w=p.userData.width,d=p.userData.depth;
     if(state.pos.x>p.position.x-w/2-.35&&state.pos.x<p.position.x+w/2+.35&&state.pos.z>p.position.z-d/2-.35&&state.pos.z<p.position.z+d/2+.35&&state.pos.y<=top+.91&&previousY>=top+.88&&state.vel.y<=0){
       state.pos.y=top+.9;state.vel.y=0;state.onGround=true;state.frozen=false;
-      if(p.userData.moving)state.pos.x+=p.position.x-movingPlatformX;
+      if(p.userData.moving)state.onMovingPlatform=true;
     }
   }
   for(const other of players.values())if(!other.local&&other.frozen){const q=other.mesh.position;if(Math.abs(state.pos.x-q.x)<.66&&Math.abs(state.pos.z-q.z)<.66&&state.pos.y<=q.y+1.03&&previousY>=q.y+.84&&state.vel.y<=0){state.pos.y=q.y+.9;state.vel.y=0;state.onGround=true;state.frozen=false}}
@@ -185,7 +185,7 @@ function showPieces(pieces){pieces.forEach((piece,i)=>{piece.visible=true;piece.
 function openEnergyBridge(announce=true){if(bridgeActive)return;bridgeActive=true;showPieces(energyBridge);document.querySelector('#mission-state').textContent='光の橋を渡ろう';document.querySelector('#objective-chip').innerHTML='<span class="objective-icon">✦</span><span><b>光の橋が出現！</b> 向こう岸のスイッチへ</span>';if(announce)showToast('息ぴったり！ 光の橋が伸びたよ')}
 function openFinalBridge(announce=true){if(finalBridgeActive)return;finalBridgeActive=true;showPieces(finalBridge);document.querySelector('#mission-state').textContent='全員でゴールに集合！';document.querySelector('#objective-chip').innerHTML='<span class="objective-icon">✦</span><span><b>ゴールへの橋が出現！</b> 全員で集まろう</span>';if(announce)showToast('スイッチ起動！ ゴールへの橋が出現したよ')}
 function resetCourse(){
-  state.pos.set(0,.9,5);state.vel.set(0,0,0);state.yaw=Math.PI;state.onGround=true;state.frozen=false;state.fallen=false;
+  state.pos.set(0,.9,5);state.vel.set(0,0,0);state.yaw=Math.PI;state.onGround=true;state.onMovingPlatform=false;state.frozen=false;state.fallen=false;
   timedPadsUntil=0;timedPads.forEach(p=>p.visible=false);bridgeActive=false;finalBridgeActive=false;energyBridge.forEach(p=>p.visible=false);finalBridge.forEach(p=>p.visible=false);
   movingPlatformActive=false;platformProgress=0;movingPlatformX=13.15;movingPlatform.position.x=movingPlatformX;movingPlatform.position.y=.78;stageLocked=false;weightSent=false;finalTouch=false;
   setStageUI(currentStage);showToast(currentStage===50?'最終ステージ！ ゴールを目指そう':`ステージ ${currentStage} スタート！`);
@@ -205,10 +205,10 @@ function tick(dt){
     const moveZ=-Math.cos(cameraYaw)*advance+Math.sin(cameraYaw)*side;
     const len=Math.hypot(moveX,moveZ)||1,speed=5.3;
     if(side||advance){state.pos.x+=moveX/len*speed*dt;state.pos.z+=moveZ/len*speed*dt;if(!mouseAiming&&cameraMode===2)state.yaw=Math.atan2(moveX,moveZ)}
-    if(keys.has('Space')&&state.onGround){state.vel.y=8.3;state.onGround=false;keys.delete('Space')}
+    if(keys.has('Space')&&state.onGround){state.vel.y=8.3;state.onGround=false;state.onMovingPlatform=false;keys.delete('Space')}
     if(!state.frozen){const prev=state.pos.y;state.vel.y-=19*dt;state.pos.y+=state.vel.y*dt;collideGround(prev)}
     // Crosswind pushes toward the start unless a frozen teammate stands between the wind and the player.
-    if(state.pos.x>12&&state.pos.x<17.7&&state.pos.z>-7.5&&state.pos.z<-.8&&!state.frozen){
+    if(state.pos.x>12&&state.pos.x<17.7&&state.pos.z>-7.5&&state.pos.z<-.8&&!state.frozen&&!state.onGround){
       const shielded=[...players.values()].some(p=>!p.local&&p.frozen&&p.mesh.position.x>state.pos.x&&p.mesh.position.x-state.pos.x<2.7&&Math.abs(p.mesh.position.z-state.pos.z)<1.6);
       if(!shielded)state.pos.x-=Math.min(5.2,2.1+currentStage*.045)*dt;
     }
@@ -223,7 +223,7 @@ function tick(dt){
   const platformOldX=movingPlatformX;
   if(movingPlatformActive)platformProgress=Math.min(platformProgress+dt*.55,1);else platformProgress=Math.max(platformProgress-dt*.55,0);
   movingPlatformX=13.15+platformProgress*3.8;movingPlatform.position.x=movingPlatformX;
-  if(state.started&&state.onGround&&Math.abs(state.pos.x-platformOldX)<1.45&&Math.abs(state.pos.z+4.1)<1.15)state.pos.x+=movingPlatformX-platformOldX;
+  if(state.started&&state.onGround&&state.onMovingPlatform&&!state.frozen)state.pos.x+=movingPlatformX-platformOldX;
   movingPlatform.position.y=.78+Math.sin(time*.002)*.09;
   updateTimedPads();
   for(const p of players.values())if(!p.local){p.mesh.position.lerp(p.target,Math.min(1,dt*12));p.mesh.rotation.y=p.yaw;const pulse=p.frozen?1+Math.sin(time*.006)*.045:1;p.mesh.scale.set(1,pulse,1)}
