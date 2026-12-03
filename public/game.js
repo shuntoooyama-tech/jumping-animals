@@ -76,10 +76,10 @@ const kioskLabelCtx=kioskLabelCanvas.getContext('2d');kioskLabelCtx.fillStyle='#
 
 // The route: the start island, a raised rest island, the wind valley and the goal island.
 platform('start island', 0, 5, 15, 13, 0);
-platform('high island', 10, -3.5, 4.6, 4.6, 2.4);
+platform('high island', 10, -3.5, 4.6, 4.6, 1.1);
 platform('far island', 39.1, -5, 8, 12, 0);
 platform('goal island', 58.5, -6, 8, 8, 0);
-for (const [x, z, w, d, top] of [[0,5,15,13,0],[10,-3.5,4.6,4.6,2.4],[39.1,-5,8,12,0],[58.5,-6,8,8,0]]) {
+for (const [x, z, w, d, top] of [[0,5,15,13,0],[10,-3.5,4.6,4.6,1.1],[39.1,-5,8,12,0],[58.5,-6,8,8,0]]) {
   box('grass top', x, top + .025, z, w - .3, .08, d - .3, mats.grass, { castShadow:false });
   for (let i=0;i<4;i++) box('island rock layer', x, top - .4 - i*.11, z, w - .15, .045, d - .15, i%2 ? mats.islandSide : mats.island, {castShadow:false});
 }
@@ -99,8 +99,8 @@ const timedPadBaseZ=[-.35,-1.9,-3.15];
 const timedPadBaseTop=[.35,1.05,1.75];
 
 // A lever moves this platform across part of the valley.
-const leverBase = box('lever base', 9.2, 2.57, -2.8, .62, .25, .62, mats.stone);
-const leverArm = new THREE.Mesh(new THREE.BoxGeometry(.11,.78,.11), mats.switch); leverArm.position.set(9.2,3.02,-2.8); leverArm.rotation.z=-.35; stageWorld.add(leverArm);
+const leverBase = box('lever base', 9.2, 1.23, -2.8, .62, .25, .62, mats.stone);
+const leverArm = new THREE.Mesh(new THREE.BoxGeometry(.11,.78,.11), mats.switch); leverArm.position.set(9.2,1.68,-2.8); leverArm.rotation.z=-.35; stageWorld.add(leverArm);
 const movingPlatform = platform('moving platform', 13.15, -4.1, 2.6, 1.8, 1.2, mats.accent);
 movingPlatform.userData.moving = true;
 const movingPlatformBaseZ=-4.1;
@@ -256,7 +256,7 @@ function applyStageLayout(stage){
   energyBridge.forEach((p,i)=>{p.position.x=11.25+i*1.35;p.position.z=-4.15+laneShift+Math.sin(n*.79+i*.51)*.82});
   finalBridge.forEach((p,i)=>{p.position.x=42.25+i*1.07;p.position.z=-6+Math.cos(n*.67+i*.48)*.96});
   movingPlatformStartX=13.15+(n%5)*.18;
-  movingPlatformTravel=3.2+(n%11)*.21;
+  movingPlatformTravel=26+(n%11)*.18;
   movingPlatformX=movingPlatformStartX;
   movingPlatform.position.x=movingPlatformStartX;
   movingPlatform.position.z=movingPlatformBaseZ+laneShift+Math.sin(n*.61)*.5;
@@ -304,7 +304,8 @@ function tick(dt){
   }
   // E toggles the ferry; interpolation keeps the ride smooth and carries a player standing on it.
   const platformOldX=movingPlatformX;
-  if(movingPlatformActive)platformProgress=Math.min(platformProgress+dt*.55,1);else platformProgress=Math.max(platformProgress-dt*.55,0);
+  const platformProgressSpeed=3.2/Math.max(1,movingPlatformTravel);
+  if(movingPlatformActive)platformProgress=Math.min(platformProgress+dt*platformProgressSpeed,1);else platformProgress=Math.max(platformProgress-dt*platformProgressSpeed,0);
   movingPlatformX=movingPlatformStartX+platformProgress*movingPlatformTravel;movingPlatform.position.x=movingPlatformX;
   if(state.started&&state.onGround&&state.onMovingPlatform&&!state.frozen)state.pos.x+=movingPlatformX-platformOldX;
   movingPlatform.position.y=.78+Math.sin(time*.002)*.09;
@@ -322,10 +323,13 @@ function tick(dt){
       cameraTarget=state.pos.clone().add(forward.clone().multiplyScalar(5.4*Math.cos(cameraPitch))).add(new THREE.Vector3(0,Math.max(.8,2.2+Math.sin(cameraPitch)*3.5),0));
       lookTarget=state.pos.clone().add(new THREE.Vector3(0,.35,0));
     }else{
-      cameraTarget=state.pos.clone().add(forward.clone().multiplyScalar(-7.8*Math.cos(cameraPitch))).add(new THREE.Vector3(0,Math.max(1.4,2.4+Math.sin(cameraPitch)*7.2),0));
-      lookTarget=state.pos.clone().add(forward.clone().multiplyScalar(1.3)).add(new THREE.Vector3(0,.35,0));
+      const focus=state.pos.clone().add(new THREE.Vector3(0,.58,0));
+      const orbitPitch=THREE.MathUtils.clamp(cameraPitch,-.75,1.35),distance=6.8,horizontal=distance*Math.cos(orbitPitch);
+      cameraTarget=focus.clone().add(new THREE.Vector3(-Math.sin(cameraYaw)*horizontal,distance*Math.sin(orbitPitch),Math.cos(cameraYaw)*horizontal));
+      cameraTarget.y=Math.max(.45,cameraTarget.y);
+      lookTarget=focus;
     }
-    camera.position.lerp(cameraTarget,Math.min(1,dt*(cameraMode===0?6:3.5)));
+    camera.position.lerp(cameraTarget,1-Math.exp(-dt*(cameraMode===0?16:12)));
     camera.lookAt(lookTarget);
     const me=players.get(myId);if(me)me.mesh.visible=cameraMode!==0;
   }
