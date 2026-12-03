@@ -2,3 +2,37 @@
 @media(max-width:430px){.controls-card{display:grid;grid-template-columns:repeat(3,auto);gap:6px 10px}}
 .camera-chip{position:absolute;right:35px;top:83px;z-index:2;display:flex;align-items:center;gap:9px;padding:7px 10px;border:1px solid #ffffff7a;border-radius:20px;background:#192a40b8;backdrop-filter:blur(10px);font-size:10px}.camera-chip span{color:#9db7c7;font:700 9px "Barlow Condensed",sans-serif;letter-spacing:1px}.camera-chip b{color:#7de5ce}.camera-chip kbd{height:18px;min-width:18px}@media(max-width:680px){.camera-chip{right:14px;top:72px}}
 .camera-chip{flex-wrap:wrap;max-width:230px}.camera-chip small{width:100%;margin-top:-3px;text-align:right;color:#c2d4df;font-size:8px}
+
+.lobby-overlay{position:absolute;inset:0;z-index:5;display:grid;place-items:center;overflow:auto;padding:88px 24px 28px;background:linear-gradient(135deg,rgba(12,23,42,.94),rgba(24,42,64,.93));backdrop-filter:blur(12px)}
+.lobby-overlay[hidden]{display:none!important}
+.topbar{z-index:7}
+.help-overlay{z-index:9}
+.lobby-panel{width:min(980px,100%);margin:auto;padding:22px 28px 18px;border:1px solid #ffffff35;border-radius:22px;background:linear-gradient(145deg,#203b50ed,#18263df2);box-shadow:0 24px 80px #081321a8;text-align:center}
+.lobby-heading .start-icon{margin:0 auto 10px;width:44px;height:44px;font-size:27px;border-radius:14px}
+.lobby-heading h1{margin:7px 0 5px;font-size:clamp(20px,3vw,29px);letter-spacing:.02em}
+.lobby-heading p,.lobby-note{margin:0;color:#c4d3df;font-size:11px}
+.lobby-gates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:20px 0 14px}
+.gate-card{min-width:0;padding:14px 12px 13px;border:1px solid #ffffff35;border-radius:16px;background:#0e1c30ad;box-shadow:inset 0 1px #ffffff12}
+.gate-portal{width:82px;height:78px;margin:0 auto 8px;display:flex;flex-direction:column;justify-content:center;align-items:center;border:3px solid #55d6be;border-bottom-width:5px;border-radius:45px 45px 11px 11px;box-shadow:0 0 20px #55d6be40,inset 0 0 20px #55d6be22;background:radial-gradient(ellipse at 50% 85%,#55d6be45,transparent 70%)}
+.gate-three .gate-portal{border-color:#ffb86b;box-shadow:0 0 20px #ffb86b40,inset 0 0 20px #ffb86b22;background:radial-gradient(ellipse at 50% 85%,#ffb86b45,transparent 70%)}
+.gate-four .gate-portal{border-color:#c29bff;box-shadow:0 0 20px #c29bff40,inset 0 0 20px #c29bff22;background:radial-gradient(ellipse at 50% 85%,#c29bff45,transparent 70%)}
+.gate-portal span{font:800 28px "Barlow Condensed",sans-serif;color:#fff}
+.gate-portal small{font:700 7px "Barlow Condensed",sans-serif;letter-spacing:1.6px;color:#bdd1dc}
+.gate-card h2{font-size:14px;margin:5px 0 1px}.gate-card>p{font-size:9px;color:#b9cbd7;margin:0 0 10px}
+.lobby-slots{min-height:30px;display:flex;justify-content:center;align-items:center;gap:5px;flex-wrap:wrap}
+.gate-slot{min-width:36px;max-width:95px;height:25px;padding:0 7px;display:grid;place-items:center;border:1px dashed #ffffff60;border-radius:7px;color:#a8bbc8;font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gate-slot.filled{border-style:solid;border-color:#55d6be;background:#55d6be22;color:#eafffb}
+.gate-count{margin:7px 0 9px;color:#dce8ee;font-size:10px;font-weight:700}
+.gate-button{width:100%;padding:9px 8px;border:1px solid #55d6be9c;border-radius:8px;background:#55d6be;color:#102b3a;font-size:10px;font-weight:800;cursor:pointer}
+.gate-button:hover{filter:brightness(1.08)}.gate-button:disabled{opacity:.55;cursor:default}
+.lobby-status{min-height:18px;margin:7px 0;color:#80e5d0;font-size:10px;font-weight:700}
+.lobby-note{font-size:9px}
+.nickname-form{display:grid;grid-template-columns:auto minmax(140px,260px) auto;justify-content:center;align-items:center;gap:8px;margin:16px auto 4px;color:#e8f4f6;font-size:11px}
+.nickname-form input{min-width:0;padding:9px 11px;border:1px solid #ffffff55;border-radius:8px;background:#0e1a2dcc;color:#fff}
+.nickname-form button{padding:9px 13px;border:0;border-radius:8px;background:#55d6be;color:#102b3a;font-weight:800;cursor:pointer}
+.nickname-form span{grid-column:1/4;color:#bad0dc;font-size:9px}
+.gate-slot.filled{border-style:solid;border-color:#55d6be;color:#fff;background:#55d6be20}
+.gate-button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:620px){.lobby-overlay{padding:78px 12px 18px}.lobby-panel{padding:17px 13px 14px}.lobby-gates{gap:7px;margin:13px 0 8px}.gate-card{padding:10px 6px}.gate-portal{width:56px;height:58px}.gate-card h2{font-size:11px}.gate-slot{min-width:30px;font-size:7px}.gate-button{font-size:9px;padding:8px 4px}.lobby-heading p{font-size:9px}}
+@media(max-width:620px){.nickname-form{grid-template-columns:1fr 1fr}.nickname-form label,.nickname-form span{grid-column:1/3}}
+@media(max-width:420px){.lobby-gates{grid-template-columns:1fr;max-width:300px;margin:14px auto}.gate-card{display:grid;grid-template-columns:58px 1fr auto;align-items:center;text-align:left;column-gap:9px;padding:9px}.gate-portal{grid-row:1/4;width:52px;height:55px;margin:0}.gate-card h2,.gate-card>p{margin:0}.lobby-slots{grid-column:2/4;justify-content:flex-start}.gate-count{margin:1px 0}.gate-button{grid-column:2/4}.lobby-panel{padding:13px 10px}.lobby-heading h1{font-size:18px}}

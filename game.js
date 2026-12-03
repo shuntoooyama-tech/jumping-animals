@@ -40,9 +40,9 @@ function platform(name, x, z, w, d, top = 0, material = mats.island) {
 // The route: the start island, a raised rest island, the wind valley and the goal island.
 platform('start island', 0, 5, 15, 13, 0);
 platform('high island', 10, -3.5, 4.6, 4.6, 2.4);
-platform('far island', 21.7, -5, 8, 12, 0);
-platform('goal island', 32.5, -6, 8, 8, 0);
-for (const [x, z, w, d, top] of [[0,5,15,13,0],[10,-3.5,4.6,4.6,2.4],[21.7,-5,8,12,0],[32.5,-6,8,8,0]]) {
+platform('far island', 39.1, -5, 8, 12, 0);
+platform('goal island', 58.5, -6, 8, 8, 0);
+for (const [x, z, w, d, top] of [[0,5,15,13,0],[10,-3.5,4.6,4.6,2.4],[39.1,-5,8,12,0],[58.5,-6,8,8,0]]) {
   box('grass top', x, top + .025, z, w - .3, .08, d - .3, mats.grass, { castShadow:false });
   for (let i=0;i<4;i++) box('island rock layer', x, top - .4 - i*.11, z, w - .15, .045, d - .15, i%2 ? mats.islandSide : mats.island, {castShadow:false});
 }
@@ -58,12 +58,15 @@ const timedPads = [
   platform('timed stepping stone', 9.35, -3.15, 1.5, 1.5, 1.75, mats.accent)
 ];
 timedPads.forEach(p=>{p.visible=false;p.userData.timed=true});
+const timedPadBaseZ=[-.35,-1.9,-3.15];
+const timedPadBaseTop=[.35,1.05,1.75];
 
 // A lever moves this platform across part of the valley.
 const leverBase = box('lever base', 9.2, 2.57, -2.8, .62, .25, .62, mats.stone);
 const leverArm = new THREE.Mesh(new THREE.BoxGeometry(.11,.78,.11), mats.switch); leverArm.position.set(9.2,3.02,-2.8); leverArm.rotation.z=-.35; scene.add(leverArm);
 const movingPlatform = platform('moving platform', 13.15, -4.1, 2.6, 1.8, 1.2, mats.accent);
 movingPlatform.userData.moving = true;
+const movingPlatformBaseZ=-4.1;
 
 // Tall translucent wind ribbons make the crosswind visible.
 const windRibbons=[];
@@ -73,14 +76,14 @@ for(let i=0;i<6;i++){
 }
 // The synchronized player bridge and the far switch bridge are separate.
 const energyBridge=[];
-for(let i=0;i<8;i++){const p=box('light bridge piece',11.25+i*1.08,.05,-4.15,.88,.18,1.5,mats.bridge);p.visible=false;energyBridge.push(p)}
+for(let i=0;i<20;i++){const p=box('light bridge piece',11.25+i*1.35,.05,-4.15,.96,.18,1.65,mats.bridge);p.userData.top=.14;p.userData.width=.96;p.userData.depth=1.65;platforms.push(p);p.visible=false;energyBridge.push(p)}
 const finalBridge=[];
-for(let i=0;i<6;i++){const p=box('goal bridge piece',25.3+i*1.12,.05,-6,1,.18,1.7,mats.bridge);p.visible=false;finalBridge.push(p)}
-const finalSwitchBase=box('final switch base',21.3,.12,-6.2,1.6,.24,1.6,mats.stone);
-const finalSwitch=new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,.12,32),mats.switch); finalSwitch.position.set(21.3,.32,-6.2); scene.add(finalSwitch);
-const finalRing=new THREE.Mesh(new THREE.TorusGeometry(.72,.055,8,40),mats.switch); finalRing.rotation.x=Math.PI/2; finalRing.position.set(21.3,.4,-6.2); scene.add(finalRing);
-const goalMarker=new THREE.Mesh(new THREE.TorusGeometry(1.15,.1,10,44),mats.accent);goalMarker.rotation.x=Math.PI/2;goalMarker.position.set(32.5,.2,-6);scene.add(goalMarker);
-const goalBeam=new THREE.Mesh(new THREE.CylinderGeometry(.4,.75,3.4,24,1,true),new THREE.MeshBasicMaterial({color:'#8ffff0',transparent:true,opacity:.16,side:THREE.DoubleSide}));goalBeam.position.set(32.5,1.7,-6);scene.add(goalBeam);
+for(let i=0;i<15;i++){const p=box('goal bridge piece',42.25+i*1.07,.05,-6,1.02,.18,1.8,mats.bridge);p.userData.top=.14;p.userData.width=1.02;p.userData.depth=1.8;platforms.push(p);p.visible=false;finalBridge.push(p)}
+const finalSwitchBase=box('final switch base',38.3,.12,-6.2,1.6,.24,1.6,mats.stone);
+const finalSwitch=new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,.12,32),mats.switch); finalSwitch.position.set(38.3,.32,-6.2); scene.add(finalSwitch);
+const finalRing=new THREE.Mesh(new THREE.TorusGeometry(.72,.055,8,40),mats.switch); finalRing.rotation.x=Math.PI/2; finalRing.position.set(38.3,.4,-6.2); scene.add(finalRing);
+const goalMarker=new THREE.Mesh(new THREE.TorusGeometry(1.15,.1,10,44),mats.accent);goalMarker.rotation.x=Math.PI/2;goalMarker.position.set(58.5,.2,-6);scene.add(goalMarker);
+const goalBeam=new THREE.Mesh(new THREE.CylinderGeometry(.4,.75,3.4,24,1,true),new THREE.MeshBasicMaterial({color:'#8ffff0',transparent:true,opacity:.16,side:THREE.DoubleSide}));goalBeam.position.set(58.5,1.7,-6);scene.add(goalBeam);
 
 for(let i=0;i<10;i++){
   const x=((i*17)%39)-18,z=-17-(i%4)*8,y=4+(i%3)*2,c=new THREE.Group();
@@ -89,25 +92,42 @@ for(let i=0;i<10;i++){
 }
 for(let i=0;i<13;i++){const rock=box('floating rock',-15+(i*13)%34,-4-(i%3),-18-(i%5)*8,1+(i%2),.8,1,mats.islandSide);rock.rotation.set(.15*i,.35*i,.08*i)}
 
-const bodyGeo=new THREE.CapsuleGeometry(.36,.58,5,10);
-const players=new Map(); let myId=null; let bridgeActive=false; let finalBridgeActive=false;
+const players=new Map(); let myId=null; let localGate=null; let nameSaved=false; let bridgeActive=false; let finalBridgeActive=false;
 let cameraMode=2;
 const cameraNames=['一人称','正面視点','三人称'];
 let cameraYaw=0,cameraYawTarget=0,cameraPitch=.24,cameraPitchTarget=.24,ignoreNextMouseMove=false;
-let currentStage=1, timedPadsUntil=0, movingPlatformActive=false, movingPlatformX=13.15, stageLocked=false;
+let currentStage=1, timedPadsUntil=0, movingPlatformActive=false, movingPlatformX=13.15, movingPlatformStartX=13.15, movingPlatformTravel=3.8, laneShift=0, stageLocked=false;
+let stageWindDirection=-1,stageWindForce=2.1,stageJumpPower=8.3,stageGravity=19;
+function createNameTag(body,text){
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=112;
+  const context=canvas.getContext('2d');
+  const texture=new THREE.CanvasTexture(canvas);
+  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
+  sprite.position.set(0,1.55,0);sprite.scale.set(2.1,.46,1);body.add(sprite);
+  const tag={canvas,context,texture,sprite};drawNameTag(tag,text);return tag;
+}
+function drawNameTag(tag,text){
+  const {canvas,context}=tag;context.clearRect(0,0,canvas.width,canvas.height);
+  context.fillStyle='rgba(13,27,42,.82)';context.beginPath();context.roundRect(8,10,496,92,24);context.fill();
+  context.fillStyle='#ffffff';context.font='bold 44px sans-serif';context.textAlign='center';context.textBaseline='middle';
+  context.fillText(String(text||'プレイヤー').slice(0,14),256,57,460);tag.texture.needsUpdate=true;
+}
+function setPlayerName(player,name){player.name=name;if(player.nameTag)drawNameTag(player.nameTag,name)}
 function makePlayer(data,local=false){
   if(players.has(data.id))return players.get(data.id);
   const color=new THREE.Color(data.color||'#ff7795');
-  const body=new THREE.Mesh(bodyGeo,mat(color,.5,{emissive:color,emissiveIntensity:.06}));body.castShadow=true;
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.24,16,12),mat('#ffe0c2'));head.position.y=.61;body.add(head);
+  const body=new THREE.Group();
+  const torso=new THREE.Mesh(new THREE.BoxGeometry(.58,.62,.4),mat(color,.7,{emissive:color,emissiveIntensity:.04}));torso.position.set(0,-.06,0);torso.castShadow=true;body.add(torso);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(.42,.42,.42),mat('#ffe0c2'));head.position.set(0,.48,0);head.castShadow=true;body.add(head);
   const eyeWhite=mat('#ffffff',.35),eyeDark=mat('#26313a',.3);
-  for(const side of [-1,1]){const white=new THREE.Mesh(new THREE.SphereGeometry(.065,12,10),eyeWhite);white.position.set(side*.095,.67,.205);head.add(white);const pupil=new THREE.Mesh(new THREE.SphereGeometry(.033,10,8),eyeDark);pupil.position.set(side*.095,.67,.257);head.add(pupil)}
-  const nose=new THREE.Mesh(new THREE.SphereGeometry(.052,10,8),mat('#f2b89c'));nose.position.set(0,.57,.235);head.add(nose);
-  const scarf=new THREE.Mesh(new THREE.TorusGeometry(.31,.07,8,18),mat(color,.45));scarf.position.y=.2;scarf.rotation.x=Math.PI/2;body.add(scarf);
-  const marker=new THREE.Mesh(new THREE.ConeGeometry(.12,.26,3),mat('#ffffff'));marker.position.set(0,1.22,0);marker.rotation.x=Math.PI/2;body.add(marker);
-  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.49,24),new THREE.MeshBasicMaterial({color:'#293b44',transparent:true,opacity:.22}));shadow.rotation.x=-Math.PI/2;shadow.position.y=-.85;body.add(shadow);
+  for(const side of [-1,1]){const white=new THREE.Mesh(new THREE.BoxGeometry(.09,.09,.035),eyeWhite);white.position.set(side*.095,.51,.222);head.add(white);const pupil=new THREE.Mesh(new THREE.BoxGeometry(.04,.05,.025),eyeDark);pupil.position.set(side*.095,.51,.249);head.add(pupil)}
+  const nose=new THREE.Mesh(new THREE.BoxGeometry(.07,.07,.06),mat('#f2b89c'));nose.position.set(0,.44,.24);head.add(nose);
+  const scarf=new THREE.Mesh(new THREE.BoxGeometry(.61,.14,.44),mat('#f7d36b',.65));scarf.position.set(0,.19,0);body.add(scarf);
+  for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.BoxGeometry(.18,.46,.24),mat(color));arm.position.set(side*.38,-.04,0);body.add(arm);const leg=new THREE.Mesh(new THREE.BoxGeometry(.22,.34,.27),mat('#30465d'));leg.position.set(side*.16,-.49,0);body.add(leg);const foot=new THREE.Mesh(new THREE.BoxGeometry(.25,.14,.34),mat('#233244'));foot.position.set(side*.16,-.69,.035);body.add(foot)}
+  const marker=new THREE.Mesh(new THREE.BoxGeometry(.16,.16,.32),mat('#ffffff'));marker.position.set(0,.84,.29);body.add(marker);
+  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.49,24),new THREE.MeshBasicMaterial({color:'#293b44',transparent:true,opacity:.22}));shadow.rotation.x=-Math.PI/2;shadow.position.y=-.82;body.add(shadow);
   const p={id:data.id,name:data.name||'プレイヤー',color:data.color||'#55d6be',mesh:body,target:new THREE.Vector3(data.x??0,data.y??.9,data.z??5),yaw:data.yaw||0,frozen:Boolean(data.frozen),grounded:data.grounded!==false,local};
-  body.position.copy(p.target);scene.add(body);players.set(p.id,p);return p;
+  p.nameTag=createNameTag(body,p.name);body.position.copy(p.target);scene.add(body);players.set(p.id,p);return p;
 }
 const state={pos:new THREE.Vector3(0,.9,5),vel:new THREE.Vector3(),yaw:Math.PI,onGround:true,onMovingPlatform:false,frozen:false,fallen:false,started:false};
 const keys=new Set(); let eDown=false,gDown=false;
@@ -147,20 +167,21 @@ function cycleCamera(){
 renderer.domElement.addEventListener('click',()=>{
   if(state.started&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock();
 });
-document.addEventListener('pointerlockchange',()=>{ignoreNextMouseMove=document.pointerLockElement===renderer.domElement;});
+document.addEventListener('pointerlockchange',()=>{ignoreNextMouseMove=document.pointerLockElement===renderer.domElement;if(!document.pointerLockElement)keys.clear()});
 document.addEventListener('mousemove',e=>{
   if(!state.started||document.pointerLockElement!==renderer.domElement)return;
   if(ignoreNextMouseMove){ignoreNextMouseMove=false;return}
   // Browsers can report a very large first delta after pointer lock; cap each input step.
   const dx=THREE.MathUtils.clamp(e.movementX,-80,80),dy=THREE.MathUtils.clamp(e.movementY,-80,80);
   cameraYawTarget=Math.atan2(Math.sin(cameraYawTarget+dx*.0025),Math.cos(cameraYawTarget+dx*.0025));
-  cameraPitchTarget=THREE.MathUtils.clamp(cameraPitchTarget-dy*.002,-.75,.85);
+  cameraPitchTarget=THREE.MathUtils.clamp(cameraPitchTarget-dy*.002,-1.48,1.48);
 });
 const clock=new THREE.Clock();let sendTimer=0;let weightSent=false;let finalTouch=false;let platformProgress=0;
 function inside(x,z,cx,cz,rx,rz){return Math.abs(x-cx)<rx&&Math.abs(z-cz)<rz}
 function collideGround(previousY){
   state.onGround=false;state.onMovingPlatform=false;
   for(const p of platforms){
+    if(!p.visible)continue;
     if(p.userData.timed&&Date.now()>timedPadsUntil)continue;
     const top=p.userData.top,w=p.userData.width,d=p.userData.depth;
     if(state.pos.x>p.position.x-w/2-.35&&state.pos.x<p.position.x+w/2+.35&&state.pos.z>p.position.z-d/2-.35&&state.pos.z<p.position.z+d/2+.35&&state.pos.y<=top+.91&&previousY>=top+.88&&state.vel.y<=0){
@@ -172,22 +193,43 @@ function collideGround(previousY){
 }
 function setStageUI(stage){
   currentStage=stage;
+  const gimmicks=['2人スイッチと時間足場','逆風の足場渡り','レバー式リフト','空中停止で光の橋','高低差ジャンプ','風向き反転','長い時間制限','蛇行する光橋','強風と高台','全員協力ゲート'];
+  const variants=['BASE','REVERSE WIND','HIGH STEPS','HEAVY GRAVITY','MIXED'];
   document.querySelector('.mission-number').textContent=`${String(stage).padStart(2,'0')} / 50`;
   document.querySelector('#mission-status').textContent=`${String(stage).padStart(2,'0')} / 50`;
-  document.querySelector('#mission-state').textContent='仲間と仕掛けを突破しよう';
+    document.querySelector('#mission-state').textContent='\u4eca\u56de\u306e\u4ed5\u639b\u3051\uff1a'+gimmicks[(stage-1)%gimmicks.length]+' / '+variants[Math.floor((stage-1)/10)];
   document.querySelector('#progress-fill').style.width=`${Math.max(3,stage*2)}%`;
   const sky=['#b7dced','#d1c5ed','#bddcce','#f0d2aa','#b6c6ea'][Math.floor((stage-1)/10)%5];
   scene.background.set(sky);scene.fog.color.set(sky);
   document.querySelector('#objective-chip').innerHTML='<span class="objective-icon">◎</span><span>仲間と協力して<b>ゴール</b>へ進もう</span>';
 }
 function updateTimedPads(){const active=Date.now()<timedPadsUntil;for(const p of timedPads)p.visible=active;return active}
+function applyStageLayout(stage){
+  const n=stage-1;
+  const mode=Math.floor(n/10),step=n%10;
+  laneShift=Math.sin(n*1.731)*1.05;
+  stageWindDirection=mode===1?1:(n%2===0?-1:1);
+  stageWindForce=[1.7,2.6,1.8,2.2,2.9][mode]+(step%4)*.2;
+  stageJumpPower=[8.1,7.9,8.8,7.4,8.5][mode]+step*.04;
+  stageGravity=[18.5,18.2,18.3,21.4,20.2][mode]+(step%5)*.25;
+  const padLift=[.04,.08,.34,.15,.28][mode]+step*.014;
+  timedPads.forEach((p,i)=>{p.position.z=timedPadBaseZ[i]+laneShift+Math.sin(n*.83+i*1.4)*.32;p.userData.top=timedPadBaseTop[i]+padLift;p.position.y=p.userData.top-.42});
+  energyBridge.forEach((p,i)=>{p.position.x=11.25+i*1.35;p.position.z=-4.15+laneShift+Math.sin(n*.79+i*.51)*.82});
+  finalBridge.forEach((p,i)=>{p.position.x=42.25+i*1.07;p.position.z=-6+Math.cos(n*.67+i*.48)*.96});
+  movingPlatformStartX=13.15+(n%5)*.18;
+  movingPlatformTravel=3.2+(n%11)*.21;
+  movingPlatformX=movingPlatformStartX;
+  movingPlatform.position.x=movingPlatformStartX;
+  movingPlatform.position.z=movingPlatformBaseZ+laneShift+Math.sin(n*.61)*.5;
+  windRibbons.forEach((r,i)=>{r.position.z=-4.2+(i%3)*.38+laneShift});
+}
 function showPieces(pieces){pieces.forEach((piece,i)=>{piece.visible=true;piece.scale.y=.01;setTimeout(()=>{const start=performance.now(),rise=()=>{const t=Math.min((performance.now()-start)/360,1);piece.scale.y=.01+.99*t;if(t<1)requestAnimationFrame(rise)};rise()},i*70)})}
 function openEnergyBridge(announce=true){if(bridgeActive)return;bridgeActive=true;showPieces(energyBridge);document.querySelector('#mission-state').textContent='光の橋を渡ろう';document.querySelector('#objective-chip').innerHTML='<span class="objective-icon">✦</span><span><b>光の橋が出現！</b> 向こう岸のスイッチへ</span>';if(announce)showToast('息ぴったり！ 光の橋が伸びたよ')}
 function openFinalBridge(announce=true){if(finalBridgeActive)return;finalBridgeActive=true;showPieces(finalBridge);document.querySelector('#mission-state').textContent='全員でゴールに集合！';document.querySelector('#objective-chip').innerHTML='<span class="objective-icon">✦</span><span><b>ゴールへの橋が出現！</b> 全員で集まろう</span>';if(announce)showToast('スイッチ起動！ ゴールへの橋が出現したよ')}
-function resetCourse(){
-  state.pos.set(0,.9,5);state.vel.set(0,0,0);state.yaw=Math.PI;state.onGround=true;state.onMovingPlatform=false;state.frozen=false;state.fallen=false;
+function resetCourse(spawn={x:0,y:.9,z:5,yaw:Math.PI}){
+  state.pos.set(spawn.x,spawn.y,spawn.z);state.vel.set(0,0,0);state.yaw=spawn.yaw;state.onGround=true;state.onMovingPlatform=false;state.frozen=false;state.fallen=false;
   timedPadsUntil=0;timedPads.forEach(p=>p.visible=false);bridgeActive=false;finalBridgeActive=false;energyBridge.forEach(p=>p.visible=false);finalBridge.forEach(p=>p.visible=false);
-  movingPlatformActive=false;platformProgress=0;movingPlatformX=13.15;movingPlatform.position.x=movingPlatformX;movingPlatform.position.y=.78;stageLocked=false;weightSent=false;finalTouch=false;
+  movingPlatformActive=false;platformProgress=0;applyStageLayout(currentStage);movingPlatform.position.y=.78;stageLocked=false;weightSent=false;finalTouch=false;
   setStageUI(currentStage);showToast(currentStage===50?'最終ステージ！ ゴールを目指そう':`ステージ ${currentStage} スタート！`);
 }
 function tick(dt){
@@ -200,29 +242,31 @@ function tick(dt){
   if(state.started&&(cameraMode<2||mouseAiming))state.yaw=Math.PI-cameraYaw;
   if(state.started&&!state.fallen){
     const forward=keys.has('KeyW')||keys.has('ArrowUp'),back=keys.has('KeyS')||keys.has('ArrowDown'),left=keys.has('KeyA')||keys.has('ArrowLeft'),right=keys.has('KeyD')||keys.has('ArrowRight');
-    const side=(right?1:0)-(left?1:0),advance=(forward?1:0)-(back?1:0);
-    const moveX=Math.sin(cameraYaw)*advance+Math.cos(cameraYaw)*side;
-    const moveZ=-Math.cos(cameraYaw)*advance+Math.sin(cameraYaw)*side;
-    const len=Math.hypot(moveX,moveZ)||1,speed=5.3;
-    if(side||advance){state.pos.x+=moveX/len*speed*dt;state.pos.z+=moveZ/len*speed*dt;if(!mouseAiming&&cameraMode===2)state.yaw=Math.atan2(moveX,moveZ)}
-    if(keys.has('Space')&&state.onGround){state.vel.y=8.3;state.onGround=false;state.onMovingPlatform=false;keys.delete('Space')}
-    if(!state.frozen){const prev=state.pos.y;state.vel.y-=19*dt;state.pos.y+=state.vel.y*dt;collideGround(prev)}
+    if(!state.frozen){
+      const side=(right?1:0)-(left?1:0),advance=(forward?1:0)-(back?1:0);
+      const moveX=Math.sin(cameraYaw)*advance+Math.cos(cameraYaw)*side;
+      const moveZ=-Math.cos(cameraYaw)*advance+Math.sin(cameraYaw)*side;
+      const len=Math.hypot(moveX,moveZ)||1,speed=5.3;
+      if(side||advance){state.pos.x+=moveX/len*speed*dt;state.pos.z+=moveZ/len*speed*dt;if(!mouseAiming&&cameraMode===2)state.yaw=Math.atan2(moveX,moveZ)}
+      if(keys.has('Space')&&state.onGround){state.vel.y=stageJumpPower;state.onGround=false;state.onMovingPlatform=false;keys.delete('Space')}
+      const prev=state.pos.y;state.vel.y-=stageGravity*dt;state.pos.y+=state.vel.y*dt;collideGround(prev);
+    }
     // Crosswind pushes toward the start unless a frozen teammate stands between the wind and the player.
-    if(state.pos.x>12&&state.pos.x<17.7&&state.pos.z>-7.5&&state.pos.z<-.8&&!state.frozen&&!state.onGround){
+    if(state.pos.x>12&&state.pos.x<17.7&&state.pos.z>-7.5+laneShift&&state.pos.z<-.8+laneShift&&!state.frozen&&!state.onGround){
       const shielded=[...players.values()].some(p=>!p.local&&p.frozen&&p.mesh.position.x>state.pos.x&&p.mesh.position.x-state.pos.x<2.7&&Math.abs(p.mesh.position.z-state.pos.z)<1.6);
-      if(!shielded)state.pos.x-=Math.min(5.2,2.1+currentStage*.045)*dt;
+      if(!shielded)state.pos.x+=stageWindDirection*stageWindForce*dt;
     }
     if(state.pos.y < -3.7){state.pos.y=-4.5;state.vel.set(0,0,0);state.frozen=false;state.fallen=true;socket.emit('move',{x:state.pos.x,y:state.pos.y,z:state.pos.z,yaw:state.yaw,frozen:false,grounded:false});showToast('落下！ 仲間にGで助けてもらうかRで戻ろう')}
     const me=players.get(myId);if(me){me.mesh.position.copy(state.pos);me.mesh.rotation.y=state.yaw;me.frozen=state.frozen}
     if(inside(state.pos.x,state.pos.z,-4.5,5,1.1,1.1)&&players.size>=2&&!weightSent){weightSent=true;showToast('2人でスイッチを踏んだ！ 足場が出現！')}
-    if(inside(state.pos.x,state.pos.z,21.3,-6.2,1.2,1.2)&&!finalTouch){finalTouch=true;showToast('ゴールスイッチを押したよ！');}
-    if(state.pos.x>29.5&&state.pos.x<33.5&&state.pos.z>-8.5&&state.pos.z<-3&&state.pos.y<2.5)socket.emit('goal-check');
+    if(inside(state.pos.x,state.pos.z,38.3,-6.2,1.2,1.2)&&!finalTouch){finalTouch=true;showToast('ゴールスイッチを押したよ！');}
+    if(state.pos.x>56&&state.pos.x<62.5&&state.pos.z>-8.5&&state.pos.z<-3&&state.pos.y<2.5)socket.emit('goal-check');
     sendTimer+=dt;if(sendTimer>.06&&socket.connected){sendTimer=0;socket.emit('move',{x:state.pos.x,y:state.pos.y,z:state.pos.z,yaw:state.yaw,frozen:state.frozen,grounded:state.onGround})}
   }
   // E toggles the ferry; interpolation keeps the ride smooth and carries a player standing on it.
   const platformOldX=movingPlatformX;
   if(movingPlatformActive)platformProgress=Math.min(platformProgress+dt*.55,1);else platformProgress=Math.max(platformProgress-dt*.55,0);
-  movingPlatformX=13.15+platformProgress*3.8;movingPlatform.position.x=movingPlatformX;
+  movingPlatformX=movingPlatformStartX+platformProgress*movingPlatformTravel;movingPlatform.position.x=movingPlatformX;
   if(state.started&&state.onGround&&state.onMovingPlatform&&!state.frozen)state.pos.x+=movingPlatformX-platformOldX;
   movingPlatform.position.y=.78+Math.sin(time*.002)*.09;
   updateTimedPads();
@@ -254,24 +298,61 @@ function animate(){requestAnimationFrame(animate);tick(Math.min(clock.getDelta()
 function resize(){renderer.setSize(root.clientWidth,root.clientHeight);camera.aspect=root.clientWidth/root.clientHeight;camera.updateProjectionMatrix()}window.addEventListener('resize',resize);resize();animate();
 
 socket.on('connect',()=>{document.querySelector('#connection').textContent='オンライン';document.querySelector('.live-dot').style.background='#55d6be'});
-socket.on('disconnect',()=>{document.querySelector('#connection').textContent='再接続中…';document.querySelector('.live-dot').style.background='#ffc05f'});
+socket.on('disconnect',()=>{document.querySelector('#connection').textContent='再接続中';document.querySelector('.live-dot').style.background='#ffc05f';keys.clear()});
 socket.on('welcome',data=>{
-  myId=data.id;data.players.forEach(p=>makePlayer(p,p.id===myId));const me=players.get(myId);
-  document.querySelector('#player-name').textContent=me.name;document.querySelector('#player-avatar').style.background=me.color;document.querySelector('#player-count').textContent=`${players.size} 人`;
-  currentStage=data.stage||1;setStageUI(currentStage);timedPadsUntil=data.timedPadsUntil||0;updateTimedPads();
-  movingPlatformActive=Boolean(data.movingPlatformActive);if(data.energyBridgeOpen)openEnergyBridge(false);if(data.finalBridgeOpen)openFinalBridge(false);
+  myId=data.id;document.querySelector('#player-name').textContent=data.name;document.querySelector('#player-avatar').style.background=data.color;
+  document.querySelector('#nickname-input').value='';document.querySelector('#lobby-overlay').hidden=false;state.started=false;
 });
-socket.on('player-joined',data=>{makePlayer(data);document.querySelector('#player-count').textContent=`${players.size} 人`;showToast(`${data.name} が参加したよ`)});
-socket.on('player-moved',data=>{if(data.id===myId)return;const p=players.get(data.id)||makePlayer(data);p.target.set(data.x,data.y,data.z);p.yaw=data.yaw;p.frozen=data.frozen;p.grounded=data.grounded});
-socket.on('player-left',id=>{const p=players.get(id);if(p){scene.remove(p.mesh);players.delete(id);document.querySelector('#player-count').textContent=`${players.size} 人`;showToast('仲間が退出したよ')}});
-socket.on('timed-pads',data=>{timedPadsUntil=data.until;updateTimedPads();showToast('時間限定の足場が出現！急いで渡ろう')});
+socket.on('name-saved',data=>{
+  nameSaved=true;document.querySelector('#nickname-input').value=data.name;document.querySelector('#nickname-status').textContent='名前を保存しました。ゲートを選べます。';
+  document.querySelectorAll('.gate-button').forEach(button=>button.disabled=false);showToast('ニックネームを保存しました');
+});
+socket.on('name-error',message=>{document.querySelector('#nickname-status').textContent=message});
+socket.on('lobby-state',data=>{
+  localGate=data.lobbyPlayers.find(p=>p.id===myId)?.gate??null;
+  for(const size of [2,3,4]){
+    const gate=data.gates[size],slots=document.querySelector('#gate-'+size+'-slots'),count=document.querySelector('#gate-'+size+'-count');
+    slots.replaceChildren();
+    for(let i=0;i<size;i++){
+      const player=gate.slots[i],slot=document.createElement('span');slot.className='gate-slot'+(player?' filled':'');
+      slot.textContent=player?player.name:'空き';if(player)slot.title=player.name;slots.append(slot);
+    }
+    count.textContent=gate.slots.length+' / '+size+' 人'+(gate.ready?'・開始準備完了':'');
+    const button=document.querySelector('.gate-button[data-gate="'+size+'"]');
+    button.disabled=!nameSaved;button.textContent=localGate===size?'このゲートから出る':'このゲートに入る';
+  }
+  const status=document.querySelector('#lobby-status');
+  status.textContent=data.activeMatch?'別のチームがプレイ中です。空いたゲートから順番に開始します。':(nameSaved?'人数を選んでゲートに入ってください。':'まずニックネームを決めて保存してください。');
+});
+document.querySelector('#nickname-form').addEventListener('submit',event=>{
+  event.preventDefault();const name=document.querySelector('#nickname-input').value.trim();
+  if(!name){document.querySelector('#nickname-status').textContent='ニックネームを入力してください。';return}
+  nameSaved=false;document.querySelectorAll('.gate-button').forEach(button=>button.disabled=true);socket.emit('set-name',name);
+});
+document.querySelectorAll('.gate-button').forEach(button=>button.addEventListener('click',()=>{
+  const size=Number(button.dataset.gate);if(!nameSaved)return;
+  if(localGate===size)socket.emit('leave-gate');else socket.emit('choose-gate',size);
+}));
+socket.on('player-moved',data=>{if(data.id===myId)return;const p=players.get(data.id)||makePlayer(data);p.target.set(data.x,data.y,data.z);p.yaw=data.yaw;p.frozen=data.frozen;p.grounded=data.grounded;if(p.name!==data.name)setPlayerName(p,data.name)});
+socket.on('player-left',id=>{const p=players.get(id);if(p){scene.remove(p.mesh);players.delete(id)}});
+socket.on('timed-pads',data=>{timedPadsUntil=data.until;updateTimedPads();showToast('時間制限の足場が出現！急いで渡ろう')});
 socket.on('energy-bridge',()=>openEnergyBridge());
 socket.on('final-bridge',()=>openFinalBridge());
-socket.on('lever-state',data=>{movingPlatformActive=data.active;leverArm.rotation.z=data.active?-.8:-.35;showToast(data.active?'動く足場が出発！':'動く足場が戻ってくるよ')});
-socket.on('player-rescued',data=>{const p=players.get(data.id);if(!p)return;p.target.set(data.x,data.y,data.z);p.frozen=false;if(data.id===myId){state.pos.set(data.x,data.y,data.z);state.vel.set(0,0,0);state.fallen=false;state.frozen=false;state.onGround=false;showToast('仲間のロープで助かった！')}});
-socket.on('stage-start',data=>{currentStage=data.stage;for(const d of data.players){const p=players.get(d.id)||makePlayer(d,d.id===myId);p.target.set(d.x,d.y,d.z);p.frozen=false;if(d.id!==myId)p.mesh.position.copy(p.target)}resetCourse()});
-socket.on('campaign-complete',()=>{stageLocked=true;showToast('50ステージ制覇！みんなでクリア！');document.querySelector('#mission-state').textContent='50ステージ制覇！';document.querySelector('#objective-chip').innerHTML='<span class="objective-icon">★</span><span><b>全50ステージクリア！</b> おめでとう！</span>'});
-document.querySelector('#play-button').addEventListener('click',()=>{state.started=true;document.querySelector('#start-overlay').classList.add('hidden');showToast('仲間と協力して進もう！')});
+socket.on('lever-state',data=>{movingPlatformActive=data.active;leverArm.rotation.z=data.active?-.8:-.35;showToast(data.active?'動く足場が動き始めた！':'動く足場が戻っていく')});
+socket.on('player-rescued',data=>{const p=players.get(data.id);if(!p)return;p.target.set(data.x,data.y,data.z);p.frozen=false;if(data.id===myId){state.pos.set(data.x,data.y,data.z);state.vel.set(0,0,0);state.fallen=false;state.frozen=false;state.onGround=false;showToast('仲間のロープで復帰！')}});
+socket.on('stage-start',data=>{
+  currentStage=data.stage;const localSpawn=data.players.find(p=>p.id===myId);
+  for(const d of data.players){const p=players.get(d.id)||makePlayer(d,d.id===myId);setPlayerName(p,d.name);p.target.set(d.x,d.y,d.z);p.frozen=false;if(d.id!==myId)p.mesh.position.copy(p.target)}
+  if(!localSpawn)return;
+  document.querySelector('#lobby-overlay').hidden=true;state.started=true;resetCourse(localSpawn);
+  const me=players.get(myId);if(me){document.querySelector('#player-name').textContent=me.name;document.querySelector('#player-avatar').style.background=me.color}
+});
+socket.on('campaign-complete',()=>{stageLocked=true;showToast('50ステージクリア！おめでとう！');document.querySelector('#mission-state').textContent='50ステージクリア';document.querySelector('#objective-chip').innerHTML='<span class="objective-icon">★</span><span><b>全50ステージクリア！</b> おめでとう！</span>'});
+socket.on('return-lobby',data=>{
+  state.started=false;state.frozen=false;state.fallen=false;keys.clear();
+  for(const p of players.values())scene.remove(p.mesh);players.clear();
+  document.querySelector('#lobby-overlay').hidden=false;document.querySelector('#lobby-status').textContent=data.completedStage+'ステージクリア！次のチームもゲートから参加できます。';
+});
 document.querySelector('#help-button').addEventListener('click',()=>document.querySelector('#help-overlay').hidden=false);
 document.querySelector('#close-help').addEventListener('click',()=>document.querySelector('#help-overlay').hidden=true);
-document.querySelector('#start-button').addEventListener('click',()=>document.querySelector('#help-overlay').hidden=true);
+document.querySelector('#start-button')?.addEventListener('click',()=>document.querySelector('#help-overlay').hidden=true);
