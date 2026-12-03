@@ -88,6 +88,9 @@ for (const [x, z, w, d, top] of [[0,5,15,13,0],[10,-3.5,4.6,4.6,1.1],[39.1,-5,8,
 const weightBase = box('weight switch base', -4.5, .13, 5, 2.1, .26, 2.1, mats.stone);
 const weightTop = new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,.13,32), mats.switch); weightTop.position.set(-4.5,.33,5); stageWorld.add(weightTop);
 const weightRing = new THREE.Mesh(new THREE.TorusGeometry(.96,.06,8,40), mats.switch); weightRing.rotation.x=Math.PI/2; weightRing.position.set(-4.5,.42,5); stageWorld.add(weightRing);
+const holdSwitchBase=box('hold switch base',3,.13,5,1.5,.26,1.5,mats.stone);
+const holdSwitchTop=new THREE.Mesh(new THREE.CylinderGeometry(.48,.58,.16,8),mats.accent);holdSwitchTop.position.set(3,.34,5);stageWorld.add(holdSwitchTop);
+const holdSwitchRing=new THREE.Mesh(new THREE.TorusGeometry(.72,.05,8,32),mats.accent);holdSwitchRing.rotation.x=Math.PI/2;holdSwitchRing.position.set(3,.43,5);stageWorld.add(holdSwitchRing);
 // The three stepping stones exist physically only while their shared timer is active.
 const timedPads = [
   platform('timed stepping stone', 7.1, -.35, 1.5, 1.5, .35, mats.accent),
@@ -135,6 +138,7 @@ const cameraNames=['一人称','正面視点','三人称'];
 let cameraYaw=0,cameraYawTarget=0,cameraPitch=.24,cameraPitchTarget=.24,ignoreNextMouseMove=false;
 let currentStage=1, timedPadsUntil=0, movingPlatformActive=false, movingPlatformX=13.15, movingPlatformStartX=13.15, movingPlatformTravel=3.8, laneShift=0, stageLocked=false;
 let stageWindDirection=-1,stageWindForce=2.1,stageJumpPower=8.3,stageGravity=19;
+let stageMechanics=new Set(['teamGoal']),heldPadsActive=false;
 function createNameTag(body,text){
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=112;
   const context=canvas.getContext('2d');
@@ -188,10 +192,12 @@ function freezePlayer(){
 }
 function respawn(){state.pos.set(0,.9,5);state.vel.set(0,0,0);state.yaw=Math.PI;state.onGround=true;state.frozen=false;state.onMovingPlatform=false;state.fallen=false;showToast('スタート地点に戻ったよ')}
 function pullLever(){
+  if(!stageMechanics.has('movingLever')){showToast('このステージの足場はレバーなしで動きます');return}
   if(Math.hypot(state.pos.x-9.2,state.pos.z+2.8)>2.5||state.pos.y>4.3){showToast('レバーの近くでEを押してね');return}
   socket.emit('lever-pulled');
 }
 function requestRescue(){
+  if(!stageMechanics.has('rescueRope')){showToast('このステージには救助ロープがありません');return}
   const target=[...players.values()].find(p=>!p.local&&p.target.y<-3.5);
   if(!target){showToast('助けを待つ仲間はいないよ');return}
   socket.emit('rescue-request',target.id);showToast(`${target.name} に救助ロープを投げたよ`);
@@ -216,12 +222,13 @@ document.addEventListener('mousemove',e=>{
 });
 const clock=new THREE.Clock();let sendTimer=0;let weightSent=false;let finalTouch=false;let platformProgress=0;
 function inside(x,z,cx,cz,rx,rz){return Math.abs(x-cx)<rx&&Math.abs(z-cz)<rz}
+function timedPadsActive(){return heldPadsActive||Date.now()<timedPadsUntil||(!stageMechanics.has('weightSwitch')&&!stageMechanics.has('holdPads'))}
 function collideGround(previousY){
   state.onGround=false;state.onMovingPlatform=false;
   for(const p of platforms){
     if(state.inLobby?!p.userData.lobby:Boolean(p.userData.lobby))continue;
     if(!p.visible)continue;
-    if(p.userData.timed&&Date.now()>timedPadsUntil)continue;
+    if(p.userData.timed&&!timedPadsActive())continue;
     const top=p.userData.top,w=p.userData.width,d=p.userData.depth;
     if(state.pos.x>p.position.x-w/2-.35&&state.pos.x<p.position.x+w/2+.35&&state.pos.z>p.position.z-d/2-.35&&state.pos.z<p.position.z+d/2+.35&&state.pos.y<=top+.91&&previousY>=top+.88&&state.vel.y<=0){
       state.pos.y=top+.9;state.vel.y=0;state.onGround=true;state.frozen=false;
@@ -232,29 +239,32 @@ function collideGround(previousY){
 }
 function setStageUI(stage){
   currentStage=stage;
-  const gimmicks=['2人スイッチと時間足場','逆風の足場渡り','レバー式リフト','空中停止で光の橋','高低差ジャンプ','風向き反転','長い時間制限','蛇行する光橋','強風と高台','全員協力ゲート'];
-  const variants=['BASE','REVERSE WIND','HIGH STEPS','HEAVY GRAVITY','MIXED'];
+  const labels={weightSwitch:'2人スイッチ',holdPads:'保持足場',windShield:'風の谷',freezeBridge:'光の橋',movingLever:'レバー足場',rescueRope:'救助ロープ',teamGoal:'全員ゴール'};
+  const activeLabels=[...stageMechanics].map(key=>labels[key]).filter(Boolean);
   document.querySelector('.mission-number').textContent=`${String(stage).padStart(2,'0')} / 50`;
   document.querySelector('#mission-status').textContent=`${String(stage).padStart(2,'0')} / 50`;
-    document.querySelector('#mission-state').textContent='\u4eca\u56de\u306e\u4ed5\u639b\u3051\uff1a'+gimmicks[(stage-1)%gimmicks.length]+' / '+variants[Math.floor((stage-1)/10)];
+  document.querySelector('#mission-state').textContent=activeLabels.join(' ・ ');
   document.querySelector('#progress-fill').style.width=`${Math.max(3,stage*2)}%`;
-  const sky=['#b7dced','#d1c5ed','#bddcce','#f0d2aa','#b6c6ea'][Math.floor((stage-1)/10)%5];
-  scene.background.set(sky);scene.fog.color.set(sky);
+  const hue=((stage-1)*.137)%1;
+  scene.background.setHSL(hue,.42,.78);scene.fog.color.setHSL(hue,.28,.84);
+  mats.bridge.color.setHSL((hue+.46)%1,.55,.62);mats.bridge.emissive.setHSL((hue+.46)%1,.68,.24);
+  mats.accent.color.setHSL((hue+.16)%1,.55,.62);mats.accent.emissive.setHSL((hue+.16)%1,.65,.22);
   document.querySelector('#objective-chip').innerHTML='<span class="objective-icon">◎</span><span>仲間と協力して<b>ゴール</b>へ進もう</span>';
 }
-function updateTimedPads(){const active=Date.now()<timedPadsUntil;for(const p of timedPads)p.visible=active;return active}
+function updateTimedPads(){const active=timedPadsActive();for(const p of timedPads)p.visible=active;return active}
 function applyStageLayout(stage){
   const n=stage-1;
   const mode=Math.floor(n/10),step=n%10;
-  laneShift=Math.sin(n*1.731)*1.05;
+  laneShift=Math.sin(n*1.731)*2.2;
   stageWindDirection=mode===1?1:(n%2===0?-1:1);
   stageWindForce=[1.7,2.6,1.8,2.2,2.9][mode]+(step%4)*.2;
   stageJumpPower=[8.1,7.9,8.8,7.4,8.5][mode]+step*.04;
   stageGravity=[18.5,18.2,18.3,21.4,20.2][mode]+(step%5)*.25;
-  const padLift=[.04,.08,.34,.15,.28][mode]+step*.014;
-  timedPads.forEach((p,i)=>{p.position.z=timedPadBaseZ[i]+laneShift+Math.sin(n*.83+i*1.4)*.32;p.userData.top=timedPadBaseTop[i]+padLift;p.position.y=p.userData.top-.42});
-  energyBridge.forEach((p,i)=>{p.position.x=11.25+i*1.35;p.position.z=-4.15+laneShift+Math.sin(n*.79+i*.51)*.82});
-  finalBridge.forEach((p,i)=>{p.position.x=42.25+i*1.07;p.position.z=-6+Math.cos(n*.67+i*.48)*.96});
+  const padLift=[.04,.08,.34,.15,.28][mode]+step*.025;
+  timedPads.forEach((p,i)=>{p.position.z=timedPadBaseZ[i]+laneShift+Math.sin(n*.83+i*1.4)*.58;p.userData.top=timedPadBaseTop[i]+padLift;p.position.y=p.userData.top-.42});
+  const bridgeBend=1.05+(step%4)*.42;
+  energyBridge.forEach((p,i)=>{p.position.x=11.25+i*1.35;p.position.z=-4.15+laneShift+Math.sin(n*.79+i*.51)*bridgeBend});
+  finalBridge.forEach((p,i)=>{p.position.x=42.25+i*1.07;p.position.z=-6+laneShift*.62+Math.cos(n*.67+i*.48)*(bridgeBend*.82)});
   movingPlatformStartX=13.15+(n%5)*.18;
   movingPlatformTravel=26+(n%11)*.18;
   movingPlatformX=movingPlatformStartX;
@@ -265,10 +275,16 @@ function applyStageLayout(stage){
 function showPieces(pieces){pieces.forEach((piece,i)=>{piece.visible=true;piece.scale.y=.01;setTimeout(()=>{const start=performance.now(),rise=()=>{const t=Math.min((performance.now()-start)/360,1);piece.scale.y=.01+.99*t;if(t<1)requestAnimationFrame(rise)};rise()},i*70)})}
 function openEnergyBridge(announce=true){if(bridgeActive)return;bridgeActive=true;showPieces(energyBridge);document.querySelector('#mission-state').textContent='光の橋を渡ろう';document.querySelector('#objective-chip').innerHTML='<span class="objective-icon">✦</span><span><b>光の橋が出現！</b> 向こう岸のスイッチへ</span>';if(announce)showToast('息ぴったり！ 光の橋が伸びたよ')}
 function openFinalBridge(announce=true){if(finalBridgeActive)return;finalBridgeActive=true;showPieces(finalBridge);document.querySelector('#mission-state').textContent='全員でゴールに集合！';document.querySelector('#objective-chip').innerHTML='<span class="objective-icon">✦</span><span><b>ゴールへの橋が出現！</b> 全員で集まろう</span>';if(announce)showToast('スイッチ起動！ ゴールへの橋が出現したよ')}
-function resetCourse(spawn={x:0,y:.9,z:5,yaw:Math.PI}){
+function resetCourse(spawn={x:0,y:.9,z:5,yaw:Math.PI},mechanics=['teamGoal']){
+  stageMechanics=new Set([...mechanics,'teamGoal']);heldPadsActive=false;
   state.pos.set(spawn.x,spawn.y,spawn.z);state.vel.set(0,0,0);state.yaw=spawn.yaw;state.onGround=true;state.onMovingPlatform=false;state.frozen=false;state.fallen=false;
   timedPadsUntil=0;timedPads.forEach(p=>p.visible=false);bridgeActive=false;finalBridgeActive=false;energyBridge.forEach(p=>p.visible=false);finalBridge.forEach(p=>p.visible=false);
-  movingPlatformActive=false;platformProgress=0;applyStageLayout(currentStage);movingPlatform.position.y=.78;stageLocked=false;weightSent=false;finalTouch=false;
+  const hasWeight=stageMechanics.has('weightSwitch'),hasHold=stageMechanics.has('holdPads');
+  weightBase.visible=hasWeight;weightTop.visible=hasWeight;weightRing.visible=hasWeight;
+  holdSwitchBase.visible=hasHold;holdSwitchTop.visible=hasHold;holdSwitchRing.visible=hasHold;
+  movingPlatformActive=!stageMechanics.has('movingLever');platformProgress=0;applyStageLayout(currentStage);movingPlatform.position.y=.78;stageLocked=false;weightSent=false;finalTouch=false;
+  if(!stageMechanics.has('freezeBridge'))openEnergyBridge(false);
+  updateTimedPads();
   setStageUI(currentStage);showToast(currentStage===50?'最終ステージ！ ゴールを目指そう':`ステージ ${currentStage} スタート！`);
 }
 function tick(dt){
@@ -291,13 +307,13 @@ function tick(dt){
       const prev=state.pos.y;state.vel.y-=stageGravity*dt;state.pos.y+=state.vel.y*dt;collideGround(prev);
     }
     // Crosswind pushes toward the start unless a frozen teammate stands between the wind and the player.
-    if(state.started&&state.pos.x>12&&state.pos.x<17.7&&state.pos.z>-7.5+laneShift&&state.pos.z<-.8+laneShift&&!state.frozen&&!state.onGround){
+    if(stageMechanics.has('windShield')&&state.started&&state.pos.x>12&&state.pos.x<17.7&&state.pos.z>-7.5+laneShift&&state.pos.z<-.8+laneShift&&!state.frozen&&!state.onGround){
       const shielded=[...players.values()].some(p=>!p.local&&p.frozen&&p.mesh.position.x>state.pos.x&&p.mesh.position.x-state.pos.x<2.7&&Math.abs(p.mesh.position.z-state.pos.z)<1.6);
       if(!shielded)state.pos.x+=stageWindDirection*stageWindForce*dt;
     }
     if(state.pos.y < -3.7){state.pos.y=-4.5;state.vel.set(0,0,0);state.frozen=false;state.fallen=true;socket.emit('move',{x:state.pos.x,y:state.pos.y,z:state.pos.z,yaw:state.yaw,frozen:false,grounded:false});showToast('落下！ 仲間にGで助けてもらうかRで戻ろう')}
     const me=players.get(myId);if(me){me.mesh.position.copy(state.pos);me.mesh.rotation.y=state.yaw;me.frozen=state.frozen}
-    if(inside(state.pos.x,state.pos.z,-4.5,5,1.1,1.1)&&players.size>=2&&!weightSent){weightSent=true;showToast('2人でスイッチを踏んだ！ 足場が出現！')}
+    if(stageMechanics.has('weightSwitch')&&inside(state.pos.x,state.pos.z,-4.5,5,1.1,1.1)&&players.size>=2&&!weightSent){weightSent=true;showToast('2人でスイッチを踏んだ！ 足場が出現！')}
     if(inside(state.pos.x,state.pos.z,38.3,-6.2,1.2,1.2)&&!finalTouch){finalTouch=true;showToast('ゴールスイッチを押したよ！');}
     if(state.pos.x>56&&state.pos.x<62.5&&state.pos.z>-8.5&&state.pos.z<-3&&state.pos.y<2.5)socket.emit('goal-check');
     sendTimer+=dt;if(sendTimer>.06&&socket.connected){sendTimer=0;if(state.started)socket.emit('move',{x:state.pos.x,y:state.pos.y,z:state.pos.z,yaw:state.yaw,frozen:state.frozen,grounded:state.onGround});else if(state.inLobby)socket.emit('lobby-move',{x:state.pos.x,y:state.pos.y,z:state.pos.z,yaw:state.yaw})}
@@ -311,7 +327,7 @@ function tick(dt){
   movingPlatform.position.y=.78+Math.sin(time*.002)*.09;
   updateTimedPads();
   for(const p of players.values())if(!p.local){p.mesh.position.lerp(p.target,Math.min(1,dt*12));p.mesh.rotation.y=p.yaw;const pulse=p.frozen?1+Math.sin(time*.006)*.045:1;p.mesh.scale.set(1,pulse,1)}
-  weightTop.position.y=.33+Math.sin(time*.002)*.035;weightRing.rotation.z=time*.00045;finalSwitch.position.y=.32+Math.sin(time*.002)*.045;finalRing.rotation.z=time*.00045;goalMarker.rotation.z=time*.0005;goalBeam.material.opacity=.13+Math.sin(time*.003)*.06;
+  weightTop.position.y=.33+Math.sin(time*.002)*.035;weightRing.rotation.z=time*.00045;holdSwitchTop.position.y=heldPadsActive?.24:.34;holdSwitchRing.material.emissiveIntensity=heldPadsActive?.9:.35;finalSwitch.position.y=.32+Math.sin(time*.002)*.045;finalRing.rotation.z=time*.00045;goalMarker.rotation.z=time*.0005;goalBeam.material.opacity=.13+Math.sin(time*.003)*.06;
   windRibbons.forEach((r,i)=>{r.position.x=12.5+i*.85+Math.sin(time*.0015+i)*.18;r.rotation.z=Math.sin(time*.001+i)*.18});
   if(state.started||state.inLobby){
     const forward=new THREE.Vector3(Math.sin(cameraYaw),0,-Math.cos(cameraYaw));
@@ -390,6 +406,7 @@ socket.on('lobby-moved',data=>{if(!state.inLobby||data.id===myId)return;const p=
 socket.on('player-moved',data=>{if(data.id===myId)return;const p=players.get(data.id)||makePlayer(data);p.target.set(data.x,data.y,data.z);p.yaw=data.yaw;p.frozen=data.frozen;p.grounded=data.grounded;if(p.name!==data.name)setPlayerName(p,data.name)});
 socket.on('player-left',id=>{const p=players.get(id);if(p){scene.remove(p.mesh);players.delete(id)}});
 socket.on('timed-pads',data=>{timedPadsUntil=data.until;updateTimedPads();showToast('時間制限の足場が出現！急いで渡ろう')});
+socket.on('held-pads',data=>{heldPadsActive=Boolean(data.active);updateTimedPads()});
 socket.on('energy-bridge',()=>openEnergyBridge());
 socket.on('final-bridge',()=>openFinalBridge());
 socket.on('lever-state',data=>{movingPlatformActive=data.active;leverArm.rotation.z=data.active?-.8:-.35;showToast(data.active?'動く足場が動き始めた！':'動く足場が戻っていく')});
@@ -399,7 +416,7 @@ socket.on('stage-start',data=>{
   const stageIds=new Set(data.players.map(player=>player.id));for(const p of [...players.values()])if(!stageIds.has(p.id)){scene.remove(p.mesh);players.delete(p.id)}
   for(const d of data.players){const p=players.get(d.id)||makePlayer(d,d.id===myId);setPlayerName(p,d.name);p.target.set(d.x,d.y,d.z);p.frozen=false;if(d.id!==myId)p.mesh.position.copy(p.target)}
   if(!localSpawn)return;
-  document.querySelector('#lobby-overlay').hidden=true;state.inLobby=false;state.started=true;stageWorld.visible=true;lobbyWorld.visible=false;document.body.classList.remove('lobby-mode');resetCourse(localSpawn);
+  document.querySelector('#lobby-overlay').hidden=true;state.inLobby=false;state.started=true;stageWorld.visible=true;lobbyWorld.visible=false;document.body.classList.remove('lobby-mode');resetCourse(localSpawn,data.mechanics||['teamGoal']);
   const me=players.get(myId);if(me){document.querySelector('#player-name').textContent=me.name;document.querySelector('#player-avatar').style.background=me.color}
 });
 socket.on('campaign-complete',()=>{stageLocked=true;showToast('50ステージクリア！おめでとう！');document.querySelector('#mission-state').textContent='50ステージクリア';document.querySelector('#objective-chip').innerHTML='<span class="objective-icon">★</span><span><b>全50ステージクリア！</b> おめでとう！</span>'});
