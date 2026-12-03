@@ -9,6 +9,31 @@ const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 const GATE_SIZES = [2, 3, 4];
 const COLORS = ['#55d6be', '#ffb86b', '#c29bff', '#ff7795', '#74b9ff', '#f6e05e'];
+const GIMMICK_SETS = [
+  ['weightSwitch', 'holdPads', 'windShield'],
+  ['windShield', 'freezeBridge', 'rescueRope'],
+  ['movingLever', 'weightSwitch', 'freezeBridge'],
+  ['holdPads', 'rescueRope', 'windShield'],
+  ['weightSwitch', 'movingLever', 'holdPads'],
+  ['freezeBridge', 'windShield', 'movingLever'],
+  ['rescueRope', 'weightSwitch', 'freezeBridge'],
+  ['holdPads', 'movingLever', 'windShield'],
+  ['weightSwitch', 'rescueRope', 'movingLever', 'holdPads'],
+  ['weightSwitch', 'holdPads', 'windShield', 'freezeBridge']
+];
+const GIMMICK_ORDER = ['freezeBridge', 'rescueRope', 'movingLever', 'holdPads', 'windShield', 'weightSwitch'];
+function gimmicksForStage(stage) {
+  const index = stage - 1;
+  const mechanics = new Set(GIMMICK_SETS[index % GIMMICK_SETS.length]);
+  const extraCount = Math.floor(index / 10);
+  let added = 0;
+  for (let offset = 0; added < extraCount && offset < GIMMICK_ORDER.length; offset++) {
+    const mechanic = GIMMICK_ORDER[(Math.floor(index / 10) + offset) % GIMMICK_ORDER.length];
+    if (!mechanics.has(mechanic)) { mechanics.add(mechanic); added++; }
+  }
+  mechanics.add('teamGoal');
+  return [...mechanics];
+}
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
@@ -72,10 +97,12 @@ function launchNextGate() {
   if (!ready) return;
   const ids = ready.gate.ids.splice(0, ready.size);
   ready.gate.readyAt = 0;
+  const mechanics = gimmicksForStage(1);
   const match = activeMatch = {
     id: `match-${nextMatchNumber}`, room: `stage-${nextMatchNumber++}`, gateSize: ready.size,
-    playerIds: ids, stage: 1, timedPadsUntil: 0, energyBridgeOpen: false,
-    finalBridgeOpen: false, movingPlatformActive: false, stageFinishing: false
+    playerIds: ids, stage: 1, mechanics, timedPadsUntil: 0, holdPadsActive: false,
+    energyBridgeOpen: !mechanics.includes('freezeBridge'), finalBridgeOpen: false,
+    movingPlatformActive: !mechanics.includes('movingLever'), stageFinishing: false
   };
   ids.forEach((id, i) => {
     const p = players.get(id); if (!p) return;
@@ -83,7 +110,7 @@ function launchNextGate() {
     Object.assign(p, spawnFor(i)); p.frozen = false; p.grounded = true;
     io.sockets.sockets.get(id)?.join(match.room);
   });
-  io.to(match.room).emit('stage-start', { stage: 1, players: ids.map(id => players.get(id)).filter(Boolean).map(view), gateSize: ready.size });
+  io.to(match.room).emit('stage-start', { stage: 1, mechanics, players: ids.map(id => players.get(id)).filter(Boolean).map(view), gateSize: ready.size });
   broadcastLobby();
 }
 function returnToLobby(match, completedStage) {
@@ -115,10 +142,11 @@ function finishIfEveryoneAtGoal(match) {
   setTimeout(() => {
     if (activeMatch !== match) return;
     match.stage++;
-    match.timedPadsUntil = 0; match.energyBridgeOpen = false; match.finalBridgeOpen = false;
-    match.movingPlatformActive = false; match.stageFinishing = false;
+    match.mechanics = gimmicksForStage(match.stage); match.timedPadsUntil = 0; match.holdPadsActive = false; match.finalBridgeOpen = false;
+    match.energyBridgeOpen = !match.mechanics.includes('freezeBridge');
+    match.movingPlatformActive = !match.mechanics.includes('movingLever'); match.stageFinishing = false;
     match.playerIds.forEach((id, i) => { const p = players.get(id); if (p) { Object.assign(p, spawnFor(i)); p.frozen = false; p.grounded = true; } });
-    io.to(match.room).emit('stage-start', { stage: match.stage, players: match.playerIds.map(id => players.get(id)).filter(Boolean).map(view), gateSize: match.gateSize });
+    io.to(match.room).emit('stage-start', { stage: match.stage, mechanics: match.mechanics, players: match.playerIds.map(id => players.get(id)).filter(Boolean).map(view), gateSize: match.gateSize });
   }, 1800);
 }
 
@@ -170,26 +198,31 @@ io.on('connection', socket => {
     current.x = Math.max(-30, Math.min(70, data.x)); current.y = Math.max(-8, Math.min(30, data.y)); current.z = Math.max(-30, Math.min(30, data.z));
     current.yaw = data.yaw; current.frozen = frozen; current.grounded = Boolean(data.grounded);
     io.to(match.room).emit('player-moved', view(current));
+    const mechanics = new Set(match.mechanics);
     const teamThreshold = Math.min(match.gateSize, 2 + ((match.stage - 1) % Math.max(1, match.gateSize - 1)));
     const onStartPlate = match.playerIds.map(id => players.get(id)).filter(q => q && Math.abs(q.x + 4.5) < 1.1 && Math.abs(q.z - 5) < 1.1 && q.y < 2.4).length;
-    if (onStartPlate >= teamThreshold && match.timedPadsUntil < Date.now()) {
+    if (mechanics.has('weightSwitch') && onStartPlate >= teamThreshold && match.timedPadsUntil < Date.now()) {
       match.timedPadsUntil = Date.now() + Math.max(6500, 13000 - match.stage * 100);
       io.to(match.room).emit('timed-pads', { until: match.timedPadsUntil });
     }
+    if (mechanics.has('holdPads')) {
+      const held = match.playerIds.map(id => players.get(id)).some(q => q && Math.abs(q.x - 3) < .8 && Math.abs(q.z - 5) < .9 && q.y < 2.4);
+      if (held !== match.holdPadsActive) { match.holdPadsActive = held; io.to(match.room).emit('held-pads', { active: held }); }
+    }
     const frozenInValley = match.playerIds.map(id => players.get(id)).filter(q => q && q.frozen && q.x > 11 && q.x < 17 && q.z > -7 && q.z < -1).length;
-    if (!match.energyBridgeOpen && frozenInValley >= teamThreshold) { match.energyBridgeOpen = true; io.to(match.room).emit('energy-bridge'); }
+    if (mechanics.has('freezeBridge') && !match.energyBridgeOpen && frozenInValley >= teamThreshold) { match.energyBridgeOpen = true; io.to(match.room).emit('energy-bridge'); }
     if (!match.finalBridgeOpen && current.x > 37.1 && current.x < 39.5 && current.z > -7.5 && current.z < -5 && current.y < 1.8) { match.finalBridgeOpen = true; io.to(match.room).emit('final-bridge'); }
     finishIfEveryoneAtGoal(match);
   });
   socket.on('lever-pulled', () => {
     const q = players.get(socket.id), match = activeMatch;
-    if (!q || q.phase !== 'stage' || !match || q.matchId !== match.id || Math.hypot(q.x - 10, q.z + 3.5) > 3.2) return;
+    if (!q || q.phase !== 'stage' || !match || q.matchId !== match.id || !match.mechanics.includes('movingLever') || Math.hypot(q.x - 10, q.z + 3.5) > 3.2) return;
     match.movingPlatformActive = !match.movingPlatformActive;
     io.to(match.room).emit('lever-state', { active: match.movingPlatformActive, by: q.name });
   });
   socket.on('rescue-request', targetId => {
     const rescuer = players.get(socket.id), fallen = players.get(targetId), match = activeMatch;
-    if (!rescuer || !fallen || !match || rescuer.matchId !== match.id || fallen.matchId !== match.id || fallen.id === rescuer.id || fallen.y > -3.5) return;
+    if (!rescuer || !fallen || !match || !match.mechanics.includes('rescueRope') || rescuer.matchId !== match.id || fallen.matchId !== match.id || fallen.id === rescuer.id || fallen.y > -3.5) return;
     const position = { x: rescuer.x, y: Math.max(rescuer.y, .9) + 1, z: rescuer.z };
     Object.assign(fallen, position, { frozen: false, grounded: false });
     io.to(match.room).emit('player-rescued', { id: fallen.id, ...position });
